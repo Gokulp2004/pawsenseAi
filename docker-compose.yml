@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  pawsense-ai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pawsense-ai
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data
+      - ./models/finetuned_flan_t5:/app/models/finetuned_flan_t5
+      - ./search/faiss_indexes:/app/search/faiss_indexes
+    environment:
+      - FIREBASE_ENABLED=false
+      - BASE_MODEL_NAME=google/flan-t5-base
+      - EMBEDDING_MODEL_NAME=all-MiniLM-L6-v2
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8501/_stcore/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
