@@ -20,35 +20,45 @@ def render_cattle_care_page(rag_service):
     if "cattle_chat_history" not in st.session_state:
         st.session_state.cattle_chat_history = []
 
+    if "current_cattle_question" not in st.session_state:
+        st.session_state.current_cattle_question = ""
+
+    def on_cattle_question_change():
+        st.session_state.current_cattle_question = st.session_state.cattle_question_input
+
     # Input Section
     col_input, col_audio = st.columns([3, 1])
+
+    with col_audio:
+        st.markdown("<br>", unsafe_allow_html=True)
+        audio_text = render_speech_input()
+        if audio_text:
+            st.session_state.current_cattle_question = audio_text
+            st.session_state.cattle_question_input = audio_text
 
     with col_input:
         cattle_question = st.text_input(
             "Ask your question:",
             placeholder="e.g., What are the signs of mastitis in dairy cows?",
             key="cattle_question_input",
+            on_change=on_cattle_question_change,
         )
 
-    with col_audio:
-        st.markdown("<br>", unsafe_allow_html=True)
-        audio_text = render_speech_input()
-        if audio_text:
-            cattle_question = audio_text
+    effective_question = st.session_state.current_cattle_question
 
     # Submit button
     if st.button("🔍 Get Answer", key="cattle_answer_btn", use_container_width=True):
-        if cattle_question and cattle_question.strip():
+        if effective_question and effective_question.strip():
             with st.spinner("🧠 Thinking... Searching knowledge base and generating answer..."):
                 try:
-                    result = rag_service.answer("cattle_care", cattle_question.strip())
+                    result = rag_service.answer("cattle_care", effective_question.strip())
                     answer = result["answer"]
                     context = result["context"]
                     model_source = result["model_source"]
 
                     # Store in history
                     st.session_state.cattle_chat_history.append({
-                        "question": cattle_question.strip(),
+                        "question": effective_question.strip(),
                         "answer": answer,
                         "context": context,
                         "model_source": model_source,

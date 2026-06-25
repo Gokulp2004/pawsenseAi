@@ -20,35 +20,45 @@ def render_pet_care_page(rag_service):
     if "pet_chat_history" not in st.session_state:
         st.session_state.pet_chat_history = []
 
+    if "current_pet_question" not in st.session_state:
+        st.session_state.current_pet_question = ""
+
+    def on_pet_question_change():
+        st.session_state.current_pet_question = st.session_state.pet_question_input
+
     # Input Section
     col_input, col_audio = st.columns([3, 1])
+
+    with col_audio:
+        st.markdown("<br>", unsafe_allow_html=True)
+        audio_text = render_speech_input()
+        if audio_text:
+            st.session_state.current_pet_question = audio_text
+            st.session_state.pet_question_input = audio_text
 
     with col_input:
         pet_question = st.text_input(
             "Ask your question:",
             placeholder="e.g., What are the signs of heatstroke in dogs?",
             key="pet_question_input",
+            on_change=on_pet_question_change,
         )
 
-    with col_audio:
-        st.markdown("<br>", unsafe_allow_html=True)
-        audio_text = render_speech_input()
-        if audio_text:
-            pet_question = audio_text
+    effective_question = st.session_state.current_pet_question
 
     # Submit button
     if st.button("🔍 Get Answer", key="pet_answer_btn", use_container_width=True):
-        if pet_question and pet_question.strip():
+        if effective_question and effective_question.strip():
             with st.spinner("🧠 Thinking... Searching knowledge base and generating answer..."):
                 try:
-                    result = rag_service.answer("pet_care", pet_question.strip())
+                    result = rag_service.answer("pet_care", effective_question.strip())
                     answer = result["answer"]
                     context = result["context"]
                     model_source = result["model_source"]
 
                     # Store in history
                     st.session_state.pet_chat_history.append({
-                        "question": pet_question.strip(),
+                        "question": effective_question.strip(),
                         "answer": answer,
                         "context": context,
                         "model_source": model_source,
